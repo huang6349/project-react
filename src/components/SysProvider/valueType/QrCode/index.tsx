@@ -20,7 +20,7 @@ const QrCodeText = (
   };
 
   return (<>
-    <span className='flex items-center gap-2'>
+    <span className='flex items-center gap-1'>
       <span className='min-w-0 truncate'>
         {text ?? '-'}
       </span>
