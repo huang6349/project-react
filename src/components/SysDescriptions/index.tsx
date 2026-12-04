@@ -1,7 +1,10 @@
 import type { SysDescriptionsProps } from './types';
 import { useMemo } from 'react';
+import { useState } from 'react';
 import { ProDescriptions } from '@ant-design/pro-components';
 import { ProCard } from '@ant-design/pro-components';
+import { hasValue } from '@/utils';
+import { fillCols } from './fillCols';
 import { filterDescriptionsCols } from './filterCols';
 import clsx from 'clsx';
 import './index.scss';
@@ -13,21 +16,40 @@ const SysDescriptions = (
     className: cls,
     bordered,
     title,
+    metadataKey,
+    metadata,
     columns,
+    onDataSourceChange,
     ...descriptionsProps
   } = props;
 
-  const $cols = useMemo(() => (
-    filterDescriptionsCols(columns)
-  ), [columns]);
+  // 内建提取的字段配置源
+  const [source, setSource] = useState();
 
+  // 外部 metadata 优先，其次用内建提取
+  const $metadata = useMemo(() => {
+    if (hasValue(metadata)) {
+      return metadata;
+    } else return source;
+  }, [metadata, source]);
+
+  // 动态字段：按 metadata.fields 重写列（显隐 / 标题），未声明即隐藏
+  const $cols = useMemo(() => (
+    filterDescriptionsCols(fillCols($metadata, columns))
+  ), [$metadata, columns]);
+
+  // 渲染输出
   return (<ProCard
     className={clsx('sys-descriptions', cls)}
     title={title}
     bordered={bordered}>
     <ProDescriptions
       {...descriptionsProps}
-      columns={$cols} />
+      columns={$cols}
+      onDataSourceChange={(data) => {
+        metadataKey && setSource(data?.[metadataKey]);
+        onDataSourceChange?.(data);
+      }} />
   </ProCard>);
 };
 
