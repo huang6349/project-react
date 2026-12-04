@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import { useMemo } from 'react';
-import { useState } from 'react';
 import { UserOutlined } from '@ant-design/icons';
 import { LockOutlined } from '@ant-design/icons';
 import { SafetyOutlined } from '@ant-design/icons';
@@ -13,6 +12,7 @@ import { VerifyModal } from './components';
 import { useRequest } from 'alova/client';
 import { useModel } from '@umijs/max';
 import { useConfigs } from '@/hooks';
+import { usePageStore } from '@/hooks';
 import { history } from '@umijs/max';
 import { safeToken } from '@/utils';
 import { safeEq } from '@/utils';
@@ -20,7 +20,7 @@ import service from './service';
 import styles from './index.scss';
 
 const IndexPage = withAntd(() => {
-  // State & Hooks
+  // 状态与 Hooks
   const {
     refresh,
   } = useModel('@@initialState');
@@ -30,9 +30,22 @@ const IndexPage = withAntd(() => {
     slogan,
   } = useConfigs();
 
-  const [captchaVisible, setCaptchaVisible] = useState(!1);
-  const [isVerified, setIsVerified] = useState(!1);
-  const [verifyToken, setVerifyToken] = useState(null);
+  // 验证状态：滑块验证相关字段，失败时可整组复位
+  const {
+    state: snap,
+    setField,
+    resetStore,
+  } = usePageStore({
+    captchaVisible: !1,
+    isVerified: !1,
+    verifyToken: null,
+  });
+
+  const {
+    captchaVisible,
+    isVerified,
+    verifyToken,
+  } = snap;
 
   // 数据交互
   const {
@@ -54,17 +67,15 @@ const IndexPage = withAntd(() => {
     } = data ?? {};
     if (safeEq(success, !0)) return;
     // 要求重新验证验证码
-    setCaptchaVisible(!1);
-    setIsVerified(!1);
-    setVerifyToken(null);
+    resetStore();
   });
 
   // 事件处理
-  const handleFinish = useCallback((data) => (
-    safeEq(isVerified, !1)
-      ? setCaptchaVisible(!0)
-      : authorize({ verifyToken, ...data })
-  ), [isVerified, verifyToken]);
+  const handleFinish = useCallback((data) => {
+    if (safeEq(isVerified, !0)) {
+      authorize({ verifyToken, ...data });
+    } else setField('captchaVisible', !0);
+  }, [isVerified, verifyToken]);
 
   // 计算属性
   const searchConfig = useMemo(() => ({
@@ -116,10 +127,10 @@ const IndexPage = withAntd(() => {
       title='安全验证'
       tips='请拖动滑块完成拼图'
       refreshText='刷新'
-      onHide={(isVerified, verifyToken) => {
-        setCaptchaVisible(!1);
-        setIsVerified(isVerified ?? !1);
-        setVerifyToken(verifyToken);
+      onHide={(verified, token) => {
+        setField('captchaVisible', !1);
+        setField('isVerified', verified ?? !1);
+        setField('verifyToken', token);
       }} />
     <Footer />
   </div>);
