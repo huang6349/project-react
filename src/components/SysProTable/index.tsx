@@ -17,6 +17,7 @@ import { join } from 'lodash-es';
 import { set } from 'lodash-es';
 import { filterExportCols } from './filterCols';
 import { exportToExcel } from './exceljs';
+import { fillCols } from './fillCols';
 import { patchCols } from '@/utils';
 import dayjs from 'dayjs';
 import clsx from 'clsx';
@@ -31,6 +32,8 @@ const SysProTable = (
     tableAlertOption,
     name,
     syncQueries,
+    metadata,
+    scroll,
     pagination,
     columns,
     form,
@@ -46,6 +49,10 @@ const SysProTable = (
   } = useLocation();
   const snap = useSnapshot(state);
 
+  const $cols = useMemo(() => (
+    patchCols(fillCols(metadata, columns))
+  ), [metadata, columns]);
+
   const tableAlertOptionRender: SysProTableAlertRenderType = (alertProps) => {
     const {
       onCleanSelected,
@@ -60,7 +67,7 @@ const SysProTable = (
     } = tableAlertOption ?? {};
 
     const handleExport = () => exportToExcel(
-      filterExportCols(columns),
+      filterExportCols($cols),
       selectedRows,
       exportName ?? `${name}导出-${dayjs().format('x')}`,
     );
@@ -75,9 +82,15 @@ const SysProTable = (
     </Space>);
   };
 
-  const $cols = useMemo(() => (
-    patchCols(columns)
-  ), [columns]);
+  // max-content 在存在固定列时会退化为 auto 布局，改为按可见列宽合计
+  const $scroll = useMemo(() => (
+    scroll?.x === 'max-content' ? {
+      ...scroll,
+      x: $cols?.reduce((total, col) => (
+        total + (Number(col?.width) || 0)
+      ), 0) || 'max-content',
+    } : scroll
+  ), [$cols, scroll]);
 
   const {
     selectedRowKey,
@@ -118,6 +131,7 @@ const SysProTable = (
     />)}
     {...proTableProps}
     columns={$cols}
+    scroll={$scroll}
     pagination={{
       pageSizeOptions: [10, 20, 50, 100, 200, 500],
       showSizeChanger: !0,

@@ -5,8 +5,10 @@ import type { SysFormFieldsSource } from '../SysForm/types';
 
 /** 描述列表列类型 */
 export type SysDescriptionsColumnType = Omit<ProDescriptionsItemProps<any, any>, 'editable'> & {
-  /** 动态字段键（配置为列 dataIndex 即可，查找 metadata.fields 时自动去除结尾 Tag） */
-  dynamicField?: string;
+  /** 动态属性键（true 时按 dataIndex 自动取 key，查找 metadata.properties 重写显隐 / 标题） */
+  dynamicProperty?: boolean | string;
+  /** 动态字段键（true 时按 dataIndex 自动取 key，查找 metadata.fields 时自动去除结尾 Tag） */
+  dynamicField?: boolean | string;
 };
 
 /** 描述列表 Props */

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ProDescriptions } from '@ant-design/pro-components';
 import { ProCard } from '@ant-design/pro-components';
 import { hasValue } from '@/utils';
+import { fillSpans } from './fillCols';
 import { fillCols } from './fillCols';
 import { filterDescriptionsCols } from './filterCols';
 import clsx from 'clsx';
@@ -19,6 +20,7 @@ const SysDescriptions = (
     metadataKey,
     metadata,
     columns,
+    column,
     onDataSourceChange,
     ...descriptionsProps
   } = props;
@@ -33,10 +35,10 @@ const SysDescriptions = (
     } else return source;
   }, [metadata, source]);
 
-  // 动态字段：按 metadata.fields 重写列（显隐 / 标题），未声明即隐藏
+  // 动态字段：按 metadata 重写列（显隐 / 标题），未声明即隐藏，并按可见列补齐 span
   const $cols = useMemo(() => (
-    filterDescriptionsCols(fillCols($metadata, columns))
-  ), [$metadata, columns]);
+    fillSpans(filterDescriptionsCols(fillCols($metadata, columns)), column)
+  ), [$metadata, columns, column]);
 
   // 渲染输出
   return (<ProCard
@@ -46,6 +48,7 @@ const SysDescriptions = (
     <ProDescriptions
       {...descriptionsProps}
       columns={$cols}
+      column={column}
       onDataSourceChange={(data) => {
         metadataKey && setSource(data?.[metadataKey]);
         onDataSourceChange?.(data);
